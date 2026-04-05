@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultra Sound Polygon - POL Token Economics</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🔊 Ultra Sound Polygon</h1>
+            <p class="tagline">Tracking POL burn and supply dynamics</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Network Status -->
+        <section class="status-bar">
+            <div class="status-item">
+                <span class="label">Network:</span>
+                <span class="value" id="network-status">Connecting...</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Latest Block:</span>
+                <span class="value" id="latest-block">-</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Gas Price:</span>
+                <span class="value" id="gas-price">- Gwei</span>
+            </div>
+        </section>
+
+        <!-- Main Stats Grid -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <h2>🔥 POL Burned</h2>
+                <div class="stat-value" id="total-burned">-</div>
+                <div class="stat-label">Total (Last 100 Blocks)</div>
+            </div>
+
+            <div class="stat-card">
+                <h2>📉 Burn Rate</h2>
+                <div class="stat-value" id="burn-rate-day">-</div>
+                <div class="stat-label">POL per Day</div>
+            </div>
+
+            <div class="stat-card">
+                <h2>📊 Annual Burn</h2>
+                <div class="stat-value" id="burn-rate-year">-</div>
+                <div class="stat-label">POL per Year</div>
+            </div>
+
+            <div class="stat-card">
+                <h2>⛽ Base Fee</h2>
+                <div class="stat-value" id="base-fee-current">-</div>
+                <div class="stat-label">Gwei (Current)</div>
+            </div>
+        </section>
+
+        <!-- Inflation Rates Section -->
+        <section class="inflation-section">
+            <h2>📊 Inflation Rates</h2>
+            <div class="inflation-grid">
+                <div class="inflation-card">
+                    <div class="inflation-label">1 Hour</div>
+                    <div class="inflation-value" id="inflation-1h">-</div>
+                </div>
+                <div class="inflation-card">
+                    <div class="inflation-label">1 Day</div>
+                    <div class="inflation-value" id="inflation-1d">-</div>
+                </div>
+                <div class="inflation-card">
+                    <div class="inflation-label">1 Week</div>
+                    <div class="inflation-value" id="inflation-1w">-</div>
+                </div>
+                <div class="inflation-card">
+                    <div class="inflation-label">1 Month</div>
+                    <div class="inflation-value" id="inflation-1m">-</div>
+                </div>
+                <div class="inflation-card">
+                    <div class="inflation-label">1 Year</div>
+                    <div class="inflation-value" id="inflation-1y">-</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gas Market Section -->
+        <section class="chart-section">
+            <h2>Gas Market (Last 100 Blocks)</h2>
+            <div class="gas-stats">
+                <div class="gas-stat">
+                    <span class="gas-label">Min:</span>
+                    <span class="gas-value" id="gas-min">-</span> Gwei
+                </div>
+                <div class="gas-stat">
+                    <span class="gas-label">Avg:</span>
+                    <span class="gas-value" id="gas-avg">-</span> Gwei
+                </div>
+                <div class="gas-stat">
+                    <span class="gas-label">Max:</span>
+                    <span class="gas-value" id="gas-max">-</span> Gwei
+                </div>
+            </div>
+        </section>
+
+        <!-- Burn Timeline Chart -->
+        <section class="chart-section">
+            <div class="chart-header">
+                <h2>🔥 Cumulative Burn & Inflation Rate</h2>
+                <div class="time-range-selector">
+                    <button class="range-btn active" data-range="5m">5m</button>
+                    <button class="range-btn" data-range="1h">1h</button>
+                    <button class="range-btn" data-range="1d">1d</button>
+                    <button class="range-btn" data-range="7d">7d</button>
+                    <button class="range-btn" data-range="30d">30d</button>
+                    <button class="range-btn" data-range="all">All</button>
+                </div>
+            </div>
+            <div class="chart-loading" id="burn-chart-loading" style="display: none;">
+                <div class="spinner"></div>
+                <div>Loading data...</div>
+            </div>
+            <div style="position: relative; height: 400px;">
+                <canvas id="burnChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Base Fee Chart -->
+        <section class="chart-section">
+            <div class="chart-header">
+                <h2>⛽ Base Fee History</h2>
+                <div class="time-range-selector">
+                    <button class="range-btn-base active" data-range="5m">5m</button>
+                    <button class="range-btn-base" data-range="1h">1h</button>
+                    <button class="range-btn-base" data-range="1d">1d</button>
+                    <button class="range-btn-base" data-range="7d">7d</button>
+                    <button class="range-btn-base" data-range="30d">30d</button>
+                    <button class="range-btn-base" data-range="all">All</button>
+                </div>
+            </div>
+            <div class="chart-loading" id="base-chart-loading" style="display: none;">
+                <div class="spinner"></div>
+                <div>Loading data...</div>
+            </div>
+            <div style="position: relative; height: 400px;">
+                <canvas id="baseFeeChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Recent Blocks Table -->
+        <section class="blocks-section">
+            <h2>Recent Blocks</h2>
+            <div class="table-container">
+                <table id="blocks-table">
+                    <thead>
+                        <tr>
+                            <th>Block</th>
+                            <th>POL Burned</th>
+                            <th>Base Fee (Gwei)</th>
+                            <th>Gas Used</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blocks-tbody">
+                        <tr><td colspan="4">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Info Section -->
+        <section class="info-section">
+            <h2>What is Ultra Sound Polygon?</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>🔥 POL Burn</h3>
+                    <p>Similar to Ethereum's EIP-1559, Polygon burns a portion of transaction fees (base fee), creating deflationary pressure on POL supply.</p>
+                </div>
+                <div class="info-card">
+                    <h3>📊 Supply Dynamics</h3>
+                    <p>Polygon has a maximum supply of 10 billion POL tokens. The burn mechanism helps control circulating supply and creates scarcity.</p>
+                </div>
+                <div class="info-card">
+                    <h3>⛽ Base Fees</h3>
+                    <p>Base fees are algorithmically determined minimum fees for transaction inclusion. These fees are burned, reducing total supply.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Polygon News Section -->
+        <section class="chart-section">
+            <h2>🐦 Latest Polygon News</h2>
+            <div id="news-container" class="news-container">
+                <div class="loading">Loading news...</div>
+            </div>
+        </section>
+
+        <!-- Stablecoin Volume Section -->
+        <section class="chart-section">
+            <div class="chart-header">
+                <h2>💵 Stablecoin Transaction Volume</h2>
+                <div class="time-range-selector">
+                    <button class="range-btn-stablecoin" data-range="1d">1d</button>
+                    <button class="range-btn-stablecoin active" data-range="7d">7d</button>
+                    <button class="range-btn-stablecoin" data-range="30d">30d</button>
+                    <button class="range-btn-stablecoin" data-range="90d">90d</button>
+                </div>
+            </div>
+            <div class="stablecoin-stats" id="stablecoin-stats">
+                <div class="stat-card">
+                    <div class="stat-label">USDC Daily</div>
+                    <div class="stat-value" id="usdc-volume">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">USDT Daily</div>
+                    <div class="stat-value" id="usdt-volume">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Daily</div>
+                    <div class="stat-value" id="total-stablecoin-volume">-</div>
+                </div>
+            </div>
+            <div class="chart-loading" id="stablecoin-chart-loading" style="display: none;">
+                <div class="spinner"></div>
+                <div>Loading data...</div>
+            </div>
+            <div style="position: relative; height: 350px; margin-top: 20px;">
+                <canvas id="stablecoinChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Airdrops Section -->
+        <section class="chart-section">
+            <h2>🎁 Polygon Ecosystem Airdrops</h2>
+            <div class="airdrop-container">
+                <div class="airdrop-section">
+                    <h3>Active & Upcoming</h3>
+                    <div id="active-airdrops" class="airdrop-list">
+                        <div class="loading">Loading airdrops...</div>
+                    </div>
+                </div>
+                <div class="airdrop-section">
+                    <h3>Completed</h3>
+                    <div id="completed-airdrops" class="airdrop-list">
+                        <div class="loading">Loading airdrops...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Ultra Sound Polygon - Inspired by ultrasound.money</p>
+            <p>Data updated every 30 seconds</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
